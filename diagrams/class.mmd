@@ -1,0 +1,129 @@
+classDiagram
+    class MerchantProfile {
+        +String id
+        +String businessName
+        +String ownerName
+        +String address
+        +String phoneNumber
+        +String logoUri
+        +updateProfile(String businessName, String ownerName, String address, String phoneNumber) Boolean
+    }
+
+    class Customer {
+        +String id
+        +String name
+        +String phoneNumber
+        +String address
+        +String email
+        +updateContact(String phoneNumber, String address, String email) Boolean
+    }
+
+    class Product {
+        +String id
+        +String sku
+        +String name
+        +String unit
+        +Double unitPrice
+        +Int stockQuantity
+        +Boolean isActive
+        +updatePrice(Double newPrice) Unit
+        +adjustStock(Int delta) Boolean
+    }
+
+    class Invoice {
+        +String id
+        +String invoiceNumber
+        +String merchantId
+        +String customerId
+        +LocalDate orderDate
+        +LocalDate receivedDate
+        +LocalDate dueDate
+        +InvoiceStatus status
+        +Double subtotal
+        +Double discountAmount
+        +Double totalAmount
+        +String notes
+        +Instant createdAt
+        +Instant updatedAt
+        +calculateTotals() Double
+        +validateOrderAndReceiveDates() Boolean
+        +markAsReceived(LocalDate receivedDate) Unit
+        +updateStatus(InvoiceStatus newStatus) Unit
+    }
+
+    class InvoiceItem {
+        +String id
+        +String invoiceId
+        +String productId
+        +String productName
+        +Int quantity
+        +String unit
+        +Double unitPrice
+        +Double lineTotal
+        +calculateLineTotal() Double
+        +updateQuantity(Int newQuantity) Unit
+    }
+
+    class DigitalSignature {
+        +String id
+        +String invoiceId
+        +String signerName
+        +String signerRole
+        +String signatureImageUri
+        +String sha256Hash
+        +Instant signedAt
+        +captureSignature(List~ByteArray~ strokeData) Boolean
+        +verifyIntegrity() Boolean
+    }
+
+    class InvoiceReminder {
+        +String id
+        +String invoiceId
+        +ReminderType reminderType
+        +LocalDateTime scheduledAt
+        +Boolean isTriggered
+        +String notificationTitle
+        +String notificationBody
+        +scheduleWorkManager() UUID
+        +cancelWorkManager() Unit
+        +markAsTriggered() Unit
+    }
+
+    class InvoiceExporter {
+        +exportToPdf(Invoice invoice, MerchantProfile merchant, Customer customer, DigitalSignature signature) Uri
+        +exportToPng(Invoice invoice, MerchantProfile merchant, Customer customer, DigitalSignature signature) Uri
+        +shareFile(Uri fileUri, ExportFormat format) Intent
+    }
+
+    class InvoiceStatus {
+        <<enumeration>>
+        DRAFT
+        ORDERED
+        RECEIVED
+        PAID
+        CANCELLED
+    }
+
+    class ReminderType {
+        <<enumeration>>
+        PRINT_INVOICE
+        SEND_INVOICE
+    }
+
+    class ExportFormat {
+        <<enumeration>>
+        PDF
+        PNG
+    }
+
+    MerchantProfile "1" --> "0..*" Invoice : issues
+    Customer "1" --> "0..*" Invoice : receives
+    Invoice "1" *-- "1..*" InvoiceItem : contains
+    Product "1" <-- "0..*" InvoiceItem : referenced by
+    Invoice "1" *-- "0..1" DigitalSignature : signed with
+    Invoice "1" *-- "0..*" InvoiceReminder : schedules
+    Invoice ..> InvoiceStatus : has status
+    InvoiceReminder ..> ReminderType : uses type
+    InvoiceExporter ..> Invoice : renders
+    InvoiceExporter ..> DigitalSignature : embeds
+    InvoiceExporter ..> ExportFormat : outputs format

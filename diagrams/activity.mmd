@@ -1,0 +1,34 @@
+flowchart TD
+    Start(["Mulai"]) --> OpenApp["Buka aplikasi MyInvoice"]
+    OpenApp --> Auth["Verifikasi akses pengguna (PIN atau Biometrik)"]
+    Auth --> AuthValid{"Akses valid?"}
+    AuthValid -->|Tidak| AuthError["Tampilkan pesan akses ditolak"]
+    AuthError --> Auth
+    AuthValid -->|Ya| Dashboard["Tampilkan beranda dan daftar pengingat aktif"]
+    Dashboard --> ChooseAction{"Pilih aksi utama"}
+    ChooseAction -->|Kelola Pengingat| CheckReminder["Tinjau pengingat cetak atau kirim invoice"]
+    CheckReminder --> SelectDueInvoice["Pilih invoice yang jatuh tempo"]
+    SelectDueInvoice --> ExportChoice
+    ChooseAction -->|Buat Invoice Baru| InputOrder["Input data pelanggan dan pesanan (Tahu / Tempe)"]
+    InputOrder --> SetDates["Atur tanggal pemesanan dan tanggal terima barang"]
+    SetDates --> ValidateData{"Data dan tanggal valid?"}
+    ValidateData -->|Tidak| InputError["Tampilkan pesan kesalahan validasi yang jelas"]
+    InputError --> InputOrder
+    ValidateData -->|Ya| CalcTotal["Hitung subtotal, diskon, dan total tagihan"]
+    CalcTotal --> NeedSign{"Tambah tanda tangan online?"}
+    NeedSign -->|Ya| SignCanvas["Gambar tanda tangan online pada kanvas digital"]
+    SignCanvas --> SignValid{"Tanda tangan sah?"}
+    SignValid -->|Tidak| SignCanvas
+    SignValid -->|Ya| AttachSign["Sematkan tanda tangan ke dokumen invoice"]
+    AttachSign --> SaveDraft
+    NeedSign -->|Tidak| SaveDraft["Simpan invoice ke penyimpanan lokal aman"]
+    SaveDraft --> ExportChoice{"Pilih format cetak atau ekspor"}
+    ExportChoice -->|PDF| RenderPDF["Generate dokumen invoice format PDF"]
+    ExportChoice -->|PNG| RenderPNG["Generate gambar invoice format PNG"]
+    RenderPDF --> OutputAction["Simpan, bagikan, atau cetak invoice"]
+    RenderPNG --> OutputAction
+    OutputAction --> SetReminder{"Atur pengingat cetak atau kirim?"}
+    SetReminder -->|Ya| ScheduleAlarm["Jadwalkan notifikasi pengingat otomatis"]
+    ScheduleAlarm --> ConfirmSave["Tampilkan konfirmasi berhasil dan status invoice"]
+    SetReminder -->|Tidak| ConfirmSave
+    ConfirmSave --> End(["Selesai"])

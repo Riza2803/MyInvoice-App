@@ -1,0 +1,64 @@
+flowchart TD
+    Start(["Mulai: Buka Aplikasi MyInvoice"]) --> CheckAuth{"Kunci Aplikasi atau Biometrik Aktif?"}
+    CheckAuth -->|Ya| AuthPrompt["Verifikasi Biometrik atau PIN Lokal"]
+    AuthPrompt --> AuthValid{"Verifikasi Berhasil?"}
+    AuthValid -->|Tidak| AuthError["Tampilkan Pesan Gagal Akses dan Coba Lagi"]
+    AuthError --> AuthPrompt
+    AuthValid -->|Ya| LoadDB
+    CheckAuth -->|Tidak| LoadDB["Muat Data Terenkripsi dari Database Lokal"]
+
+    LoadDB --> DBCheck{"Database Siap?"}
+    DBCheck -->|Gagal| DBError["Tampilkan Error Penyimpanan Lokal dan Opsi Pemulihan"]
+    DBCheck -->|Berhasil| Dashboard["Tampilkan Beranda UMKM Tahu Tempe Mang Odoy"]
+
+    Dashboard --> UserAction{"Pilih Aksi Utama"}
+    UserAction -->|Buat Invoice Baru| FormInput["Isi Data Pelanggan dan Item Tahu atau Tempe"]
+    UserAction -->|Lihat Pengingat| ReminderList["Tampilkan Daftar Pengingat Cetak atau Kirim"]
+    UserAction -->|Pilih Invoice Tersimpan| InvoiceDetail["Buka Detail Invoice"]
+
+    FormInput --> SetDates["Atur Tanggal Pemesanan dan Tanggal Terima Barang"]
+    SetDates --> ValidateInput{"Validasi Input: Pelanggan, Item, Harga, dan Tanggal Terima >= Tanggal Pesan"}
+    ValidateInput -->|Tidak Valid| InputError["Tampilkan Pesan Error Aksesibel pada Kolom Terkait"]
+    InputError --> FormInput
+    ValidateInput -->|Valid| SignChoice{"Tambahkan Tanda Tangan Online?"}
+
+    SignChoice -->|Ya| SignPad["Buka Kanvas Tanda Tangan Digital"]
+    SignPad --> ValidateSign{"Tanda Tangan Tidak Kosong?"}
+    ValidateSign -->|Kosong| SignError["Peringatkan Tanda Tangan Wajib Diisi"]
+    SignError --> SignPad
+    ValidateSign -->|Valid| SaveSign["Simpan Gambar Tanda Tangan ke Penyimpanan Privat"]
+    SignChoice -->|Lewati| CalcTotal
+
+    SaveSign --> CalcTotal["Hitung Subtotal, Diskon, dan Total Tagihan"]
+    CalcTotal --> SaveInvoice["Simpan Invoice ke Database Lokal"]
+    SaveInvoice --> SaveStatus{"Simpan Berhasil?"}
+    SaveStatus -->|Gagal| SaveError["Tampilkan Error Gagal Simpan dan Pertahankan Draft"]
+    SaveError --> FormInput
+    SaveStatus -->|Berhasil| AskReminder{"Aktifkan Pengingat Cetak atau Kirim?"}
+
+    AskReminder -->|Ya| SetReminder["Pilih Waktu Pengingat"]
+    SetReminder --> CheckNotifPerm{"Izin Notifikasi dan Alarm Diizinkan?"}
+    CheckNotifPerm -->|Ditolak| PermError["Tampilkan Penjelasan Izin dan Tombol Buka Pengaturan"]
+    PermError --> InvoiceDetail
+    CheckNotifPerm -->|Diizinkan| ScheduleWorker["Jadwalkan Pengingat via WorkManager"]
+    ScheduleWorker --> InvoiceDetail
+    AskReminder -->|Tidak| InvoiceDetail
+
+    ReminderList --> TriggerNotif["Notifikasi Pengingat Muncul Sesuai Jadwal"]
+    TriggerNotif --> InvoiceDetail
+
+    InvoiceDetail --> ExportChoice{"Pilih Format Cetak atau Ekspor"}
+    ExportChoice -->|PDF| RenderPDF["Render Dokumen PDF dengan PdfDocument"]
+    ExportChoice -->|PNG| RenderPNG["Render Gambar PNG dari Layout Invoice"]
+
+    RenderPDF --> RenderStatus{"Proses Render Berhasil?"}
+    RenderPNG --> RenderStatus
+    RenderStatus -->|Gagal| RenderError["Tangani Error Memori atau Berkas dan Tawarkan Coba Lagi"]
+    RenderError --> InvoiceDetail
+    RenderStatus -->|Berhasil| SaveExport["Simpan via Scoped Storage atau Bagikan via Share Sheet"]
+    SaveExport --> ShareStatus{"Ekspor atau Kirim Berhasil?"}
+    ShareStatus -->|Gagal| ShareError["Tampilkan Pesan Gagal Ekspor atau Tidak Ada Aplikasi Tujuan"]
+    ShareError --> InvoiceDetail
+    ShareStatus -->|Berhasil| UpdateStatus["Perbarui Status Invoice Menjadi Terkirim atau Tercetak"]
+    UpdateStatus --> CancelReminder["Selesaikan Pengingat Terkait"]
+    CancelReminder --> EndNode(["Selesai"])

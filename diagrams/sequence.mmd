@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor Pemilik as Pemilik (Tahu Tempe Mang Odoy)
+    participant UI as UI (MyInvoice Android)
+    participant API as API (Invoice Gateway)
+    participant Service as Service (Invoice, PDF & Reminder)
+    participant Database as Database (Room / Cloud DB)
+
+    Pemilik->>UI: Isi data invoice, tanggal pesan, tanggal terima, & tanda tangan online
+    activate UI
+    Pemilik->>UI: Pilih format cetak (PDF/PNG) & aktifkan pengingat kirim
+    UI->>API: POST /invoices (payload invoice, tanggal, signature, format)
+    activate API
+    API->>Service: Validasi item, tanggal pesan/terima, & tanda tangan
+    activate Service
+
+    alt Error validasi (item kosong, tanggal terima < tanggal pesan, atau tanda tangan belum ada)
+        Service-->>API: ValidationError (daftar field tidak valid)
+        API-->>UI: 400 Bad Request (pesan error terstruktur)
+        UI-->>Pemilik: Tampilkan peringatan aksesibel & fokus ke input yang salah
+    else Validasi berhasil
+        Service->>Database: Simpan data invoice, metadata tanggal, & gambar tanda tangan
+        activate Database
+        Database-->>Service: Sukses simpan (invoiceId)
+        deactivate Database
+        Service->>Service: Generate dokumen PDF/PNG beserta tanda tangan online
+        Service->>Service: Jadwalkan pengingat lokal untuk cetak/kirim invoice
+        Service-->>API: InvoiceCreated (invoiceId, fileUri, reminderStatus)
+        API-->>UI: 201 Created (fileUri PDF/PNG & jadwal pengingat)
+        UI-->>Pemilik: Tampilkan pratinjau PDF/PNG & konfirmasi pengingat aktif
+    end
+
+    deactivate Service
+    deactivate API
+    deactivate UI

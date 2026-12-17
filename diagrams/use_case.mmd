@@ -1,0 +1,39 @@
+flowchart LR
+    ActorOwner["Aktor: Pemilik / Admin Mang Odoy"]
+    ActorCustomer["Aktor: Pelanggan"]
+    ActorScheduler["Aktor: Penjadwal Notifikasi"]
+
+    subgraph Sistem["Batas Sistem: MyInvoice"]
+        UC1(["Kelola Daftar Harga Tahu & Tempe"])
+        UC2(["Buat Invoice Penjualan"])
+        UC3(["Atur Tanggal Pemesanan Barang"])
+        UC4(["Atur Tanggal Terima Barang"])
+        UC5(["Hitung Total & Rincian Tagihan"])
+        UC6(["Tambahkan Tanda Tangan Online"])
+        UC7(["Ekspor & Cetak Invoice (PDF / PNG)"])
+        UC8(["Bagikan / Kirim Invoice"])
+        UC9(["Atur Pengingat Cetak & Kirim"])
+        UC10(["Kirim Notifikasi Pengingat"])
+        UC11(["Lihat & Verifikasi Invoice"])
+    end
+
+    ActorOwner --- UC1
+    ActorOwner --- UC2
+    ActorOwner --- UC7
+    ActorOwner --- UC8
+    ActorOwner --- UC9
+
+    ActorCustomer --- UC6
+    ActorCustomer --- UC11
+
+    ActorScheduler --- UC10
+
+    UC2 -.->|"«include»"| UC3
+    UC2 -.->|"«include»"| UC5
+    UC9 -.->|"«include»"| UC10
+    UC11 -.->|"«include»"| UC6
+
+    UC4 -.->|"«extend»"| UC2
+    UC6 -.->|"«extend»"| UC2
+    UC8 -.->|"«extend»"| UC7
+    UC9 -.->|"«extend»"| UC2

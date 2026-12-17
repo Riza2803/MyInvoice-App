@@ -1,5 +1,7 @@
 # MyInvoice
 
+![MyInvoice Banner](assets/banner.png)
+
 Native Android app built with Kotlin and Jetpack Compose to record orders, manage a product catalog, sign invoices on-device, and export or print invoices offline-first. Invoice data is stored locally using Room, while invoice payloads and signature images are encrypted with keys managed by Android Keystore (AES/GCM).
 
 ## Key Features

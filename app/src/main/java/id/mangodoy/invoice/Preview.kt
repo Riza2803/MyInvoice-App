@@ -30,7 +30,7 @@ fun DocumentPreview(id: String, b: Bill, paper: String, format: String) {
                                 id,
                                 b,
                                 if (png) "A4" else paper,
-                                getBusinessName(ctx),
+                                getBusinessProfile(ctx),
                             )
                             .export(ctx, png)
                     try {

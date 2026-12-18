@@ -86,7 +86,7 @@ fun Detail(
                 if (action == "Cetak") {
                     val doc =
                         withContext(Dispatchers.IO) {
-                            InvoiceDocument(id, b, paper, getBusinessName(ctx))
+                            InvoiceDocument(id, b, paper, getBusinessProfile(ctx))
                         }
                     val attrs =
                         android.print.PrintAttributes.Builder()
@@ -115,7 +115,7 @@ fun Detail(
                                 id,
                                 b,
                                 if (png) "A4" else paper,
-                                getBusinessName(ctx),
+                                getBusinessProfile(ctx),
                             )
                             .export(ctx, png)
                     }

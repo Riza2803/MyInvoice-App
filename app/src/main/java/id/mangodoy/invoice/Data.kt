@@ -23,16 +23,44 @@ import org.json.JSONObject
 fun rupiah(value: Long): String =
     "Rp" + NumberFormat.getIntegerInstance(Locale.forLanguageTag("id-ID")).format(value)
 
-fun getBusinessName(ctx: Context): String =
-    ctx.getSharedPreferences("profile", Context.MODE_PRIVATE)
-        .getString("business_name", "")
-        .orEmpty()
+data class BusinessProfile(
+    val name: String = "",
+    val address: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val payment: String = "",
+    val logoPath: String = "",
+)
 
-fun saveBusinessName(ctx: Context, name: String) {
+fun getBusinessProfile(ctx: Context): BusinessProfile =
+    ctx.getSharedPreferences("profile", Context.MODE_PRIVATE)
+        .let {
+            BusinessProfile(
+                name = it.getString("business_name", "").orEmpty(),
+                address = it.getString("business_address", "").orEmpty(),
+                phone = it.getString("business_phone", "").orEmpty(),
+                email = it.getString("business_email", "").orEmpty(),
+                payment = it.getString("business_payment", "").orEmpty(),
+                logoPath = it.getString("business_logo", "").orEmpty(),
+            )
+        }
+
+fun saveBusinessProfile(ctx: Context, profile: BusinessProfile) {
     ctx.getSharedPreferences("profile", Context.MODE_PRIVATE)
         .edit()
-        .putString("business_name", name.trim())
+        .putString("business_name", profile.name.trim())
+        .putString("business_address", profile.address.trim())
+        .putString("business_phone", profile.phone.trim())
+        .putString("business_email", profile.email.trim())
+        .putString("business_payment", profile.payment.trim())
+        .putString("business_logo", profile.logoPath)
         .apply()
+}
+
+fun getBusinessName(ctx: Context): String = getBusinessProfile(ctx).name
+
+fun saveBusinessName(ctx: Context, name: String) {
+    saveBusinessProfile(ctx, getBusinessProfile(ctx).copy(name = name.trim()))
 }
 
 data class Item(val name: String, val qty: String, val unit: String, val price: Long) {

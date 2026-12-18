@@ -4,6 +4,8 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
@@ -41,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
+import java.io.File
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -498,7 +501,28 @@ fun InvoiceList(
     var filter by rememberSaveable { mutableStateOf("Semua") }
     var showClearDialog by remember { mutableStateOf(false) }
     var showBusinessDialog by remember { mutableStateOf(false) }
-    var businessDraft by remember { mutableStateOf("") }
+    var profileDraft by remember { mutableStateOf(BusinessProfile()) }
+    val logoPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null)
+                scope.launch {
+                    val saved =
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                    val file = File(ctx.filesDir, "business_logo")
+                                    val input = ctx.contentResolver.openInputStream(uri)
+                                        ?: error("Logo tidak dapat dibaca.")
+                                    input.use { source ->
+                                        file.outputStream().use { target -> source.copyTo(target) }
+                                    }
+                                    file.absolutePath
+                                }
+                                .getOrNull()
+                        }
+                    if (saved != null) profileDraft = profileDraft.copy(logoPath = saved)
+                    else onProblem("Logo gagal disimpan. Coba gambar lain.")
+                }
+        }
     var clearMode by remember { mutableStateOf("Selesai") }
     var clearing by remember { mutableStateOf(false) }
     val doneEntries = entries.filter { it.second.status == "Selesai" }
@@ -546,7 +570,10 @@ fun InvoiceList(
                     modifier =
                         Modifier.clip(RoundedCornerShape(10.dp))
                             .clickable {
-                                businessDraft = businessName
+                                profileDraft =
+                                    getBusinessProfile(ctx).let {
+                                        if (it.name.isBlank()) it.copy(name = businessName) else it
+                                    }
                                 showBusinessDialog = true
                             }
                             .padding(vertical = 4.dp, horizontal = 2.dp),
@@ -560,7 +587,7 @@ fun InvoiceList(
                     )
                     Icon(
                         Icons.Outlined.Edit,
-                        contentDescription = "Ubah nama usaha",
+                        contentDescription = "Ubah profil usaha",
                         tint = Muted,
                         modifier = Modifier.size(14.dp),
                     )
@@ -808,18 +835,76 @@ fun InvoiceList(
         if (showBusinessDialog) {
             AlertDialog(
                 onDismissRequest = { showBusinessDialog = false },
-                title = { Text("Ubah nama usaha") },
+                title = { Text("Ubah profil usaha") },
                 text = {
-                    Field("Nama usaha", businessDraft, { businessDraft = it })
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Field("Nama usaha", profileDraft.name, {
+                            profileDraft = profileDraft.copy(name = it)
+                        })
+                        Field("Alamat", profileDraft.address, {
+                            profileDraft = profileDraft.copy(address = it)
+                        })
+                        Field("No. telepon", profileDraft.phone, {
+                            profileDraft = profileDraft.copy(phone = it)
+                        })
+                        Field("Email", profileDraft.email, {
+                            profileDraft = profileDraft.copy(email = it)
+                        })
+                        OutlinedTextField(
+                            profileDraft.payment,
+                            { profileDraft = profileDraft.copy(payment = it) },
+                            Modifier.fillMaxWidth(),
+                            label = { Text("Info pembayaran") },
+                            minLines = 3,
+                            shape = RoundedCornerShape(18.dp),
+                        )
+                        Text(
+                            "Contoh: Transfer ke Bank BCA 1234567890 a.n Nama Pemilik",
+                            color = Muted,
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedButton(onClick = { logoPicker.launch("image/*") }) {
+                                Text(
+                                    if (profileDraft.logoPath.isBlank()) "Pilih logo"
+                                    else "Ganti logo"
+                                )
+                            }
+                            if (profileDraft.logoPath.isNotBlank())
+                                TextButton(
+                                    onClick = {
+                                        profileDraft = profileDraft.copy(logoPath = "")
+                                    }
+                                ) {
+                                    Text("Hapus logo")
+                                }
+                        }
+                    }
                 },
                 dismissButton = {
                     TextButton(onClick = { showBusinessDialog = false }) { Text("Batal") }
                 },
                 confirmButton = {
                     TextButton(
-                        enabled = businessDraft.isNotBlank(),
+                        enabled = profileDraft.name.isNotBlank(),
                         onClick = {
-                            onUpdateBusinessName(businessDraft.trim())
+                            val updated =
+                                profileDraft.copy(
+                                    name = profileDraft.name.trim(),
+                                    address = profileDraft.address.trim(),
+                                    phone = profileDraft.phone.trim(),
+                                    email = profileDraft.email.trim(),
+                                    payment = profileDraft.payment.trim(),
+                                )
+                            if (updated.logoPath.isBlank()) File(ctx.filesDir, "business_logo").delete()
+                            saveBusinessProfile(ctx, updated)
+                            onUpdateBusinessName(updated.name)
                             showBusinessDialog = false
                         },
                     ) {
